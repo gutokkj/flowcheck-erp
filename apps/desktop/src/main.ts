@@ -66,7 +66,7 @@ async function startDesktop(dataRoot: string) {
         message.port <= 65535
       )
         resolve(message.port);
-      else failed();
+      else reject(new Error(message.reason || "Falha na inicialização."));
     });
     api.postMessage({
       type: "start",
@@ -192,10 +192,10 @@ function launch() {
     });
     api.postMessage({ type: "stop" });
   });
-  startDesktop(dataRoot).catch(() => {
+  startDesktop(dataRoot).catch((error) => {
     dialog.showErrorBox(
       "Falha na inicialização",
-      "Não foi possível iniciar o FlowCheck. Verifique o diretório de dados e os logs da aplicação.",
+      error instanceof Error ? error.message : "Falha na inicialização.",
     );
     app.quit();
   });
@@ -206,3 +206,4 @@ try {
   dialog.showErrorBox("FlowCheck", "Diretório de configuração indisponível.");
   app.quit();
 }
+

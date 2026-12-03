@@ -3,6 +3,9 @@ import { randomBytes } from "node:crypto";
 import { join } from "node:path";
 import {
   mkdtempSync,
+  copyFileSync,
+  writeFileSync,
+  existsSync,
   rmdirSync,
   unlinkSync,
   readFileSync,
@@ -14,7 +17,11 @@ import { tmpdir } from "node:os";
 import { DatabaseSync } from "node:sqlite";
 import { start, createTestRoot } from "./server";
 import { openStorage } from "../../../packages/storage-local/src/index";
-import { openDatabase } from "../../../packages/persistence-sqlite/src/index";
+import {
+  restoreInstallation,
+  infrastructureChecksum,
+  openDatabase,
+} from "../../../packages/persistence-sqlite/src/index";
 
 const roots: string[] = [];
 function isolated() {
@@ -58,24 +65,28 @@ test("rejeita uma junção que escapa da raiz", () => {
 
 test("migra banco existente com backup e rejeita checksum alterado", async () => {
   const storage = openStorage("TEST", isolated());
+  const first = await openDatabase(storage.databasePath, storage.backups);
+  const probe = first.writeProbe();
+  first.close();
   const original = new DatabaseSync(storage.databasePath);
-  original.exec(
-    "CREATE TABLE fixture(id INTEGER); INSERT INTO fixture VALUES (42)",
-  );
+  original.exec("DROP TABLE installation_identity");
   original.close();
+  unlinkSync(join(storage.root, "config", "installation.json"));
   const migrated = await openDatabase(storage.databasePath, storage.backups);
   expect(migrated.lastMigration).toBe("001_infraestrutura");
   migrated.close();
   const snapshot = new DatabaseSync(
-    join(storage.backups, readdirSync(storage.backups)[0]!),
+    join(
+      storage.backups,
+      readdirSync(storage.backups).find((name) =>
+        name.startsWith("pre-migration-"),
+      )!,
+    ),
     { readOnly: true },
   );
-  expect(snapshot.prepare("SELECT id FROM fixture").get()?.id).toBe(42);
-  expect(
-    snapshot
-      .prepare("SELECT 1 FROM sqlite_schema WHERE name='technical_probe'")
-      .get(),
-  ).toBeUndefined();
+  expect(snapshot.prepare("SELECT id FROM technical_probe").get()?.id).toBe(
+    probe.id,
+  );
   snapshot.close();
   const edited = new DatabaseSync(storage.databasePath);
   edited.exec("UPDATE migration_history SET checksum='alterado'");
@@ -144,3 +155,48 @@ test("serve em loopback, autoriza diagnóstico, persiste registro após reiníci
     await reopened.close();
   }
 });
+
+test.each(["zero", "ausente", "corrompido", "divergente", "interrompida"])(
+  "bloqueia %s sem modificar o banco e recupera o registro original",
+  async (fault) => {
+    const s = openStorage("TEST", isolated());
+    const first = await openDatabase(s.databasePath, s.backups);
+    const original = first.writeProbe();
+    first.close();
+    const backup = join(s.backups, "snapshot.db");
+    copyFileSync(s.databasePath, backup);
+    if (fault === "zero") writeFileSync(s.databasePath, "");
+    if (fault === "ausente") unlinkSync(s.databasePath);
+    if (fault === "corrompido") writeFileSync(s.databasePath, "danificado");
+    if (fault === "divergente") {
+      const db = new DatabaseSync(s.databasePath);
+      db.exec("UPDATE installation_identity SET id='outra'");
+      db.close();
+    }
+    if (fault === "interrompida") {
+      const file = join(s.root, "config", "installation.json");
+      const m = JSON.parse(readFileSync(file, "utf8"));
+      writeFileSync(file, JSON.stringify({ ...m, state: "criando" }));
+    }
+    const contents = () =>
+      existsSync(s.databasePath) ? readFileSync(s.databasePath) : null;
+    const before = contents();
+    await expect(openDatabase(s.databasePath, s.backups)).rejects.toThrow(
+      "bloqueada",
+    );
+    expect(contents()).toEqual(before);
+    const bad = join(s.backups, "invalido.db");
+    writeFileSync(bad, "invalido");
+    expect(() =>
+      restoreInstallation(s.databasePath, bad, infrastructureChecksum),
+    ).toThrow();
+    expect(contents()).toEqual(before);
+    restoreInstallation(s.databasePath, backup, infrastructureChecksum);
+    const reopened = await openDatabase(s.databasePath, s.backups);
+    try {
+      expect(reopened.lastProbe()).toEqual(original);
+    } finally {
+      reopened.close();
+    }
+  },
+);

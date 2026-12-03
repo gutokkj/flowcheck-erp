@@ -32,7 +32,9 @@ test(
     let stored;
     for (const first of [true, false]) {
       const desktop = await electron.launch({
-        executablePath,
+        executablePath: first
+          ? path.resolve("artefatos/0.1.0/FlowCheck-win32-x64/FlowCheck.exe")
+          : executablePath,
         env: environment,
         timeout: 25000,
       });
@@ -51,7 +53,7 @@ test(
           return response.json();
         });
         assert.equal(info.environment, "TEST");
-        assert.equal(info.version, "0.1.0");
+        assert.equal(info.version, first ? "0.1.0" : "0.1.1");
         assert.equal(info.dataRoot.toLowerCase(), testRoot.toLowerCase());
         assert.ok(
           info.electronVersion && info.sqliteVersion && info.lastMigration,
@@ -76,6 +78,10 @@ test(
           assert.ok(stored.id);
         } else {
           assert.deepEqual(info.lastProbe, stored);
+          assert.ok(
+            existsSync(path.join(testRoot, "config", "installation.json")),
+          );
+          console.log("Registro legado preservado:", JSON.stringify(stored));
         }
       } finally {
         await desktop.close();

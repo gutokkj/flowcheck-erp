@@ -21,8 +21,9 @@ channel.on("message", async ({ data }) => {
     starting = true;
     running = await server.start(data.options);
     channel.postMessage({ type: "ready", port: running.port });
-  } catch {
-    channel.postMessage({ type: "failed" });
+  } catch (error) {
+    channel.postMessage({ type: "failed", reason: error instanceof Error && error.message.startsWith("Instalação bloqueada") ? error.message : "Falha ao iniciar banco ou API local." });
     process.exitCode = 1;
   }
 });
+

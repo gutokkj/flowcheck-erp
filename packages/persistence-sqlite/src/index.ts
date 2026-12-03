@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { statSync } from "node:fs";
+import { prepareInstallation, finishInstallation } from "./installation";
 import { join } from "node:path";
 import { backup, DatabaseSync } from "node:sqlite";
 import type { Probe } from "../../contracts/src/index";
@@ -16,6 +17,8 @@ const migrations = [
 ];
 
 export async function openDatabase(path: string, backups: string) {
+  const checksum = createHash("sha256").update(migrations[0].sql).digest("hex");
+  const installation = prepareInstallation(path, checksum);
   const existing = (statSync(path, { throwIfNoEntry: false })?.size ?? 0) > 0;
   const db = new DatabaseSync(path);
   try {
@@ -42,7 +45,10 @@ export async function openDatabase(path: string, backups: string) {
         throw new Error("Histórico de migrations incompatível.");
       }
     });
-    if (applied.length < migrations.length && existing) {
+    if (
+      (installation.pending || applied.length < migrations.length) &&
+      existing
+    ) {
       const source = new DatabaseSync(path, { readOnly: true });
       try {
         await backup(
@@ -73,8 +79,23 @@ export async function openDatabase(path: string, backups: string) {
         throw new Error("Verificação de integridade falhou.");
       }
     }
+    if (installation.pending) {
+      db.exec(
+        "CREATE TABLE installation_identity(id TEXT PRIMARY KEY NOT NULL) STRICT",
+      );
+      db.prepare("INSERT INTO installation_identity VALUES (?)").run(
+        installation.id,
+      );
+    }
     checkIntegrity();
     db.exec("COMMIT");
+    if (installation.pending) {
+      await backup(
+        db,
+        join(backups, "installation-" + installation.id + ".db"),
+      );
+      finishInstallation(path, installation.id);
+    }
     function lastProbe(): Probe | null {
       const row = db
         .prepare("SELECT id, created_at FROM technical_probe WHERE slot=1")
@@ -114,3 +135,8 @@ export async function openDatabase(path: string, backups: string) {
     throw error;
   }
 }
+
+export { restoreInstallation } from "./installation";
+export const infrastructureChecksum = createHash("sha256")
+  .update(migrations[0].sql)
+  .digest("hex");

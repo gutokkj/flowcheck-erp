@@ -153,3 +153,6 @@ export async function start(options: StartOptions) {
     throw err;
   }
 }
+
+export { restoreInstallation, infrastructureChecksum } from "../../../packages/persistence-sqlite/src/index";
+export { openStorage } from "../../../packages/storage-local/src/index";

@@ -3,7 +3,7 @@
   "productName": "FlowCheck",
   "description": "Gestão local de processos empresariais",
   "author": "FlowCheck Development",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "main": "dist/main.cjs",
   "packageManager": "pnpm@11.25.0",

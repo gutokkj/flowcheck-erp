@@ -21,3 +21,4 @@ backups/
 *.exe
 *.nupkg
 
+/artefatos/
