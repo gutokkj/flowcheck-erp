@@ -1,0 +1,7 @@
+dist
+out
+node_modules
+apps/web/dist
+pnpm-lock.yaml
+test-results
+
