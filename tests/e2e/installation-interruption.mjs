@@ -18,19 +18,23 @@ for (const scenario of ["criação", "adoção", "recuperação"]) {
     if (scenario !== "criação") {
       const running = await api.start(options);
       try {
-        original = await (
-          await fetch(
-            "http://127.0.0.1:" + running.port + "/api/v1/persistence",
-            { method: "POST", headers: { Authorization: "Bearer " + token } },
-          )
-        ).json();
-        assert.ok(original.id && original.createdAt);
+        original = {
+          id: randomBytes(16).toString("hex"),
+          createdAt: new Date().toISOString(),
+        };
+        const fixture = new DatabaseSync(storage.databasePath);
+        fixture
+          .prepare("INSERT INTO technical_probe VALUES(1,?,?)")
+          .run(original.id, original.createdAt);
+        fixture.close();
       } finally {
         await running.close();
       }
       if (scenario === "adoção") {
         const db = new DatabaseSync(storage.databasePath);
-        db.exec("DROP TABLE installation_identity");
+        db.exec(
+          "DROP TABLE installation_identity; DROP TABLE sessions; DROP TABLE auth_audit; DROP TABLE users; DROP TABLE roles; DROP TABLE login_limit; DELETE FROM migration_history WHERE name!='001_infraestrutura'",
+        );
         db.close();
         fs.unlinkSync(marker);
       } else
@@ -75,13 +79,16 @@ for (const scenario of ["criação", "adoção", "recuperação"]) {
     );
     const restarted = await api.start(options);
     try {
-      const info = await (
-        await fetch(
-          "http://127.0.0.1:" + restarted.port + "/api/v1/diagnostics",
-          { headers: { Authorization: "Bearer " + token } },
-        )
-      ).json();
-      assert.deepEqual(info.lastProbe, original);
+      const check = new DatabaseSync(storage.databasePath, { readOnly: true });
+      assert.deepEqual(
+        {
+          ...check
+            .prepare("SELECT id,created_at AS createdAt FROM technical_probe")
+            .get(),
+        },
+        original,
+      );
+      check.close();
       assert.equal(JSON.parse(fs.readFileSync(marker)).id, id);
     } finally {
       await restarted.close();

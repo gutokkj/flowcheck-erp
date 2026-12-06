@@ -47,3 +47,21 @@ export async function readDiagnostics(): Promise<Diagnostics> {
 export async function createProbe() {
   await request("persistence", "POST");
 }
+export async function auth(action: string, body?: Record<string, unknown>) {
+  const r = await fetch("/api/v1/auth/" + action, {
+    method: body ? "POST" : "GET",
+    cache: "no-store",
+    headers: {
+      ...(access ? { "X-FlowCheck-Access": access } : {}),
+      ...(body
+        ? { "Content-Type": "application/json", "X-FlowCheck-Action": "1" }
+        : {}),
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (!r.ok) {
+    const problem = await r.json().catch(() => ({}));
+    throw Error(problem.error || "Acesso local negado.");
+  }
+  return r.json();
+}

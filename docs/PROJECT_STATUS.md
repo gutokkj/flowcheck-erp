@@ -1,4 +1,10 @@
-# Situação do FlowCheck em 02/12/2026
+# Situação do FlowCheck em 06/12/2026
+
+## Fase 02A encerrada em DEV · 0.1.1
+
+O proprietário confirmou as correções na interface de login e o acesso com perfil Colaborador. BUG-002 encerrado no fluxo homologado. Os 18 testes registrados passaram, incluindo as verificações de regressão do BUG-001. Esquema vigente 003_usuarios. Permanecem pendentes as provas do instalador em Windows limpo, atualização, interrupção do instalador e desinstalação em perfil descartável. A Fase 02B aguarda autorização.
+
+## Histórico de execução
 
 Fase 00 registrada no commit 2be8674, tag v0.0.1. Fase 01 com homologação manual aprovada pelo proprietário (16/16) e fechamento técnico pendente. A tag v0.1.0-hml identifica esse marco. Critérios e hash em [TESTING.md](TESTING.md).
 
@@ -27,3 +33,15 @@ Executável e instalador gerados. Homologação técnica do BUG-001 aprovada na 
 ## 0.1.1-dev · homologação do proprietário
 
 BUG-001 corrigido e homologado em DEV: 10 critérios aprovados, zero reprovações. Validados início, versão e ambiente, API e SQLite, diretório de dados, installation.json, gravação sintética, reinício, persistência da identidade e do registro e preservação do aplicativo 0.1.0 instalado. Continuam pendentes as provas de distribuição em perfil descartável e Windows limpo.
+
+## Fase 02A · homologação em DEV
+
+Autenticação disponível por pnpm.cmd desktop a partir da raiz. Após confirmar DEV, configurar o primeiro superadministrador, entrar, conferir o nome no cabeçalho, alterar a senha e entrar novamente. Sair e reiniciar deve apresentar login. Desenvolvimento posterior depende de aprovação. Distribuição, atualização e desinstalação em Windows descartável e instalação em Windows limpo permanecem pendentes.
+
+## 06/12/2026 · Fase 02A · usuários em DEV
+
+Para homologação, abrir D:\ProjetosFlowCheck\out\FlowCheck-Dev-win32-x64\FlowCheck-Dev.exe com a pasta completa. Dados em %APPDATA%\FlowCheck-Dev. A primeira abertura aplica 003_usuarios após verificar o snapshot da base existente. Usar a conta principal já configurada, criar um usuário sintético, trocar a senha inicial, conferir o menu e testar inativação e revogação. A validação automatizada usou TEST. Pendente homologação do proprietário em DEV, distribuição e provas do instalador em Windows isolado. Aguardar aprovação.
+
+## 06/12/2026 · BUG-002 em homologação DEV
+
+Pacote atualizado em D:\ProjetosFlowCheck\out\FlowCheck-Dev-win32-x64\FlowCheck-Dev.exe. A versão 0.1.1 e o esquema 003_usuarios continuam válidos. O limite anterior de 12 caracteres bloqueava senhas de seis caracteres. A reutilização da senha temporária era recusada por regra. A causa exata do episódio manual permanece indeterminada. Aguardando validação do proprietário antes de avançar.

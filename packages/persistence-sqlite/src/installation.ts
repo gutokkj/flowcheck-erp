@@ -1,3 +1,4 @@
+import { directoryChecksum, identityChecksum } from "./identity";
 import { randomUUID } from "node:crypto";
 import {
   existsSync,
@@ -63,7 +64,9 @@ function inspect(path: string, checksum: string, id?: string) {
     )
       fail("integridade inválida.");
     const rows = db
-      .prepare("SELECT name,checksum,applied_at FROM migration_history")
+      .prepare(
+        "SELECT name,checksum,applied_at FROM migration_history ORDER BY name",
+      )
       .all();
     const tables = db
       .prepare(
@@ -75,8 +78,19 @@ function inspect(path: string, checksum: string, id?: string) {
       ? ["installation_identity", "migration_history", "technical_probe"]
       : ["migration_history", "technical_probe"];
     if (
+      id &&
+      (rows.length === 2 ||
+        (rows.length === 3 &&
+          rows[2].name === "003_usuarios" &&
+          rows[2].checksum === directoryChecksum)) &&
+      rows[1].name === "002_identidade" &&
+      rows[1].checksum === identityChecksum
+    )
+      expected.push("roles", "users", "sessions", "auth_audit", "login_limit");
+    expected.sort();
+    if (
       JSON.stringify(tables) !== JSON.stringify(expected) ||
-      rows.length !== 1 ||
+      (rows.length !== 1 && expected.length !== 8) ||
       rows[0].name !== "001_infraestrutura" ||
       rows[0].checksum !== checksum
     )

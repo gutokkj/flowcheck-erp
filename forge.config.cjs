@@ -1,7 +1,7 @@
 module.exports = {
   packagerConfig: {
-    name: "FlowCheck",
-    executableName: "FlowCheck",
+    name: "FlowCheck-Dev",
+    executableName: "FlowCheck-Dev",
     appBundleId: "local.flowcheck.desktop",
     asar: true,
     prune: false,
@@ -26,7 +26,7 @@ module.exports = {
     {
       name: "@electron-forge/maker-squirrel",
       config: {
-        name: "FlowCheck",
+        name: "FlowCheck-Dev",
         authors: "FlowCheck Development",
         description: "Gestão local de processos empresariais",
         setupExe: "Setup.exe",

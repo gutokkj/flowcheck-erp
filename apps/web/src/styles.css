@@ -502,3 +502,28 @@ dd {
     font-size: 11px;
   }
 }
+.access-screen{min-height:100vh;display:grid;place-items:center;padding:1rem}.access-card{width:min(100%,25rem);padding:2rem;background:var(--card);border:1px solid var(--line);border-radius:1rem}.access-card strong{color:var(--accent)}.access-card h1{font-size:1.6rem;margin:1rem 0}.access-card form,.access-card label{display:grid;gap:.55rem}.access-card form{gap:1rem}.access-card input{border:1px solid var(--line);border-radius:.4rem;padding:.6rem;background:var(--canvas)}
+.directory section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px;overflow:auto;font-size:14px}
+.directory h2{font-size:21px;font-weight:650;margin-bottom:16px}
+.directory p,.directory fieldset{margin:18px 0}
+.directory label{display:block;margin:14px 0}
+.directory input:not([type=checkbox]),.directory select{display:block;padding:10px;border:1px solid var(--line);border-radius:7px;width:min(100%,420px);background:var(--canvas);margin-top:6px}
+.directory input[type=checkbox]{margin-right:10px}
+.directory table{width:100%;text-align:left;margin-top:20px;font-size:13px}
+.directory td,.directory th{padding:14px 8px;border-bottom:1px solid var(--line)}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:20px}
+.metrics h2{color:var(--accent);font-size:26px;margin:8px 0}
+.header-actions{font-size:12px;flex-wrap:wrap}
+.topbar{height:auto;min-height:61px}
+.nav-item:hover{background:#203354;color:white}
+.directory [role=alert]{color:var(--text);border-left:4px solid #ef4444;padding:10px}
+.access-card [role="status"],.directory [role="status"]{margin:12px 0;padding:12px 16px;border-left:3px solid #22c55e;background:var(--card);border-radius:6px}
+.access-card [role="alert"]{border-left:3px solid #ef4444;padding:10px;margin-bottom:12px}
+.directory fieldset:not([hidden]){display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));align-items:start}
+.directory fieldset p,.directory fieldset small{grid-column:1/-1;color:var(--muted)}
+.directory fieldset label{margin:4px 0;font-weight:500}
+.directory .btn{margin:3px}
+.directory th{font-weight:600;color:var(--muted)}
+.directory tbody tr:hover{background:var(--tint)}
+.directory input:focus-visible,.directory select:focus-visible,.access-card input:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+@media(max-width:950px){.topbar .breadcrumb{display:none}.header-actions{gap:4px;padding-block:6px}.directory section{padding:14px}}

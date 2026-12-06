@@ -27,3 +27,19 @@ Gerado pacote corretivo Windows x64. Artefatos 0.1.0 preservados em artefatos/0.
 ## 0.1.1-dev · homologação do proprietário
 
 BUG-001 corrigido e homologado em DEV: 10 critérios aprovados, zero reprovações. Validados início, versão e ambiente, API e SQLite, diretório de dados, installation.json, gravação sintética, reinício, persistência da identidade e do registro e preservação do aplicativo 0.1.0 instalado. Continuam pendentes as provas de distribuição em perfil descartável e Windows limpo.
+
+## Fase 02A · DEV
+
+Primeiro acesso protegido, superadministrador, login, logout, identificação no cabeçalho e alteração de senha. Migration 002_identidade com usuários, papéis, sessões, auditoria e limitação persistente de tentativas.
+
+## 06/12/2026 · 02A DEV
+
+Cadastro e pesquisa de usuários, concessões por rotina, troca obrigatória, proteção administrativa, dashboard e conta pessoal. Pacote Windows x64 exclusivo de desenvolvimento em out/FlowCheck-Dev-win32-x64.
+
+## Fase 02A · BUG-002
+
+Mínimo de seis caracteres, confirmação de nova senha, cancelamento com logout restrito, mensagens de validação, confirmação de operações críticas e permissão independente para redefinir senhas. Atualizado o pacote DEV x64.
+
+## 06/12/2026 · Fase 02A encerrada em DEV · 0.1.1
+
+O proprietário confirmou a interface de login corrigida e o acesso do Colaborador. BUG-002 encerrado após adequar o mínimo de 12 para 6 caracteres e validar a troca obrigatória até o novo login. Os testes de regressão do BUG-001 passaram em TEST.

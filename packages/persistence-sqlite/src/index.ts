@@ -1,3 +1,4 @@
+import { directoryMigration, identityMigration } from "./identity";
 import { createHash, randomUUID } from "node:crypto";
 import { statSync } from "node:fs";
 import { prepareInstallation, finishInstallation } from "./installation";
@@ -5,7 +6,7 @@ import { join } from "node:path";
 import { backup, DatabaseSync } from "node:sqlite";
 import type { Probe } from "../../contracts/src/index";
 
-const migrations = [
+const foundation = [
   {
     name: "001_infraestrutura",
     sql: `CREATE TABLE technical_probe (
@@ -16,8 +17,15 @@ const migrations = [
   },
 ];
 
-export async function openDatabase(path: string, backups: string) {
-  const checksum = createHash("sha256").update(migrations[0].sql).digest("hex");
+export async function openDatabase(
+  path: string,
+  backups: string,
+  identity = false,
+) {
+  const migrations = identity
+    ? [...foundation, identityMigration, directoryMigration]
+    : foundation;
+  const checksum = createHash("sha256").update(foundation[0].sql).digest("hex");
   const installation = prepareInstallation(path, checksum);
   const existing = (statSync(path, { throwIfNoEntry: false })?.size ?? 0) > 0;
   const db = new DatabaseSync(path);
@@ -51,10 +59,22 @@ export async function openDatabase(path: string, backups: string) {
     ) {
       const source = new DatabaseSync(path, { readOnly: true });
       try {
-        await backup(
-          source,
-          join(backups, "pre-migration-" + randomUUID() + ".db"),
-        );
+        const snapshot = join(backups, "pre-migration-" + randomUUID() + ".db");
+        await backup(source, snapshot);
+        const copy = new DatabaseSync(snapshot, { readOnly: true });
+        try {
+          if (
+            copy.prepare("PRAGMA integrity_check").get()?.integrity_check !==
+              "ok" ||
+            copy.prepare("PRAGMA foreign_key_check").get() ||
+            (!installation.pending &&
+              copy.prepare("SELECT id FROM installation_identity").get()?.id !==
+                installation.id)
+          )
+            throw Error("Backup prévio inválido.");
+        } finally {
+          copy.close();
+        }
       } finally {
         source.close();
       }
@@ -107,6 +127,7 @@ export async function openDatabase(path: string, backups: string) {
     return {
       checkIntegrity,
       lastProbe,
+      connection: db,
       get lastMigration() {
         return String(
           db
@@ -138,5 +159,5 @@ export async function openDatabase(path: string, backups: string) {
 
 export { restoreInstallation } from "./installation";
 export const infrastructureChecksum = createHash("sha256")
-  .update(migrations[0].sql)
+  .update(foundation[0].sql)
   .digest("hex");

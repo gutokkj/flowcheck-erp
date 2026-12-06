@@ -15,7 +15,7 @@ import { execFile } from "node:child_process";
 import { openStorage } from "../../../packages/storage-local/src/index";
 
 const testing = process.env.FLOWCHECK_ENV === "TEST";
-const environment = testing ? "TEST" : app.isPackaged ? "HML" : "DEV";
+const environment = testing ? "TEST" : "DEV";
 let window: BrowserWindow | undefined;
 let worker: UtilityProcess | undefined;
 let stopping = false;
@@ -206,4 +206,3 @@ try {
   dialog.showErrorBox("FlowCheck", "Diretório de configuração indisponível.");
   app.quit();
 }
-

@@ -1,3 +1,4 @@
+import { registerAuth } from "./auth";
 import Fastify, { LogController } from "fastify";
 import fastifyStatic from "@fastify/static";
 import { timingSafeEqual } from "node:crypto";
@@ -28,10 +29,12 @@ export async function start(options: StartOptions) {
   if (typeof options.token !== "string" || options.token.length < 32)
     throw new Error("Credencial técnica inválida.");
   const expected = Buffer.from("Bearer " + options.token);
+  if (options.environment === "HML")
+    throw new Error("Versão de desenvolvimento. Use DEV ou TEST.");
   const storage = openStorage(options.environment, options.testRoot);
   const logFile = join(storage.logs, "api.log");
   checkFile(logFile);
-  const db = await openDatabase(storage.databasePath, storage.backups);
+  const db = await openDatabase(storage.databasePath, storage.backups, true);
   const startedAt = new Date().toISOString();
   const app = Fastify({
     logger: { file: logFile },
@@ -80,13 +83,20 @@ export async function start(options: StartOptions) {
           .send({ error: "Acesso técnico não autorizado." });
       }
     };
+    const authenticated = registerAuth(
+      app,
+      db.connection,
+      join(storage.root, "config", "access.json"),
+      options.environment,
+      secure,
+    );
     const noQuery = { querystring: { type: "object", maxProperties: 0 } };
     app.get("/api/v1/health", { schema: noQuery }, async () => ({
       status: "online",
     }));
     app.get(
       "/api/v1/diagnostics",
-      { preHandler: secure, schema: noQuery },
+      { preHandler: authenticated, schema: noQuery },
       async (): Promise<Diagnostics> => {
         db.checkIntegrity();
         return {
@@ -110,7 +120,7 @@ export async function start(options: StartOptions) {
     );
     app.post(
       "/api/v1/persistence",
-      { preHandler: secure, schema: noQuery },
+      { preHandler: authenticated, schema: noQuery },
       async (request, reply) => {
         if (!allowsTechnicalWrite(options.environment))
           return reply
@@ -135,11 +145,9 @@ export async function start(options: StartOptions) {
         { reqId: request.id, status },
         "Falha ao processar requisição",
       );
-      reply
-        .code(status)
-        .send({
-          error: status >= 500 ? "Falha interna." : "Requisição inválida.",
-        });
+      reply.code(status).send({
+        error: status >= 500 ? "Falha interna." : "Requisição inválida.",
+      });
     });
     if (options.webRoot)
       await app.register(fastifyStatic, {
@@ -154,5 +162,8 @@ export async function start(options: StartOptions) {
   }
 }
 
-export { restoreInstallation, infrastructureChecksum } from "../../../packages/persistence-sqlite/src/index";
+export {
+  restoreInstallation,
+  infrastructureChecksum,
+} from "../../../packages/persistence-sqlite/src/index";
 export { openStorage } from "../../../packages/storage-local/src/index";

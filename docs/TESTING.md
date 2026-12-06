@@ -37,3 +37,23 @@ pnpm test:desktop abriu o executável 0.1.0 arquivado, gravou um registro em TES
 ## 0.1.1-dev · homologação do proprietário
 
 BUG-001 corrigido e homologado em DEV: 10 critérios aprovados, zero reprovações. Validados início, versão e ambiente, API e SQLite, diretório de dados, installation.json, gravação sintética, reinício, persistência da identidade e do registro e preservação do aplicativo 0.1.0 instalado. Continuam pendentes as provas de distribuição em perfil descartável e Windows limpo.
+
+## Autenticação 02A
+
+10 testes Vitest, 2 Playwright web e 3 interrupções de subprocesso em TEST aprovados. Lint, tipos e build aprovados. Cobertura inclui disputa de duas configurações (200/409), desafio inválido, login incorreto, bloqueio após cinco falhas, expiração, revogação após logout e troca de senha, auditoria, recusa de diagnóstico, migração de banco sintético 0.1.1 e bloqueio após restaurar snapshot anterior à configuração. O teste de navegador percorreu primeiro acesso, login e diagnóstico. Roteiro manual DEV em PROJECT_STATUS.md.
+
+## 06/12/2026 · Usuários
+
+Vitest aprovou 11 testes na execução principal e 1 adicional filtrado de migração 002 para 003, com comparação da conta no backup e login após atualização. Dois cenários Playwright aprovados após atualizar a navegação de retorno ao diagnóstico pelo Dashboard. node --test tests/e2e/dev-users.mjs tests/e2e/installation-interruption.mjs aprovou abertura e reinício do pacote DEV x64 com PATH restrito ao System32 em TEST e três interrupções do BUG-001. Build, tipos e lint aprovados. Os dados dos testes são sintéticos.
+
+## BUG-002 · 06/12/2026
+
+Antes da alteração, em TEST, senha nova de seis caracteres e reutilização retornaram HTTP 400. Senha diferente dentro da política anterior retornou 200 e forced=0 após novo login. Após a alteração, 12 testes Vitest, 2 Playwright web, 3 interrupções BUG-001 e 1 teste do pacote x64 passaram. O desktop em TEST criou usuário, trocou a senha temporária de seis caracteres e autenticou com a nova senha após reinício. No navegador foram validados cancelamento, recusa da reutilização, confirmação divergente, pesquisa e navegação. A API recusou cinco caracteres, senha atual incorreta, elevação de privilégios e redefinição sem permissão. TypeScript, ESLint, build e package aprovados.
+
+## Encerramento da Fase 02A · 06/12/2026
+
+O proprietário confirmou manualmente as correções da interface de login e o acesso com perfil Colaborador. A revisão de encerramento utilizou as execuções anteriores em TEST. Resultado consolidado de 18 aprovações e zero reprovações.
+
+- BUG-002. O mínimo de 12 caracteres no formulário e na API impedia o uso de seis caracteres. A tentativa de repetir a senha temporária produzia a recusa prevista. Os dados disponíveis não identificam qual validação ocorreu na tentativa manual original. A política atual permite de 6 a 128 caracteres, exige confirmação correspondente e senha diferente da temporária. O cancelamento encerra a sessão restrita e a troca bem-sucedida revoga as sessões e retorna ao login.
+- Usuários e permissões. Os testes cobriram cadastro com seis caracteres, recusa de cinco, pesquisa, edição, inativação, reativação, redefinição, persistência após reinício, proteção da conta principal e bloqueio de elevação de privilégios. A permissão de redefinição foi verificada separadamente da alteração cadastral.
+- BUG-001. Sem regressão observada nos casos de banco ausente, truncado, corrompido, identidade divergente, inicialização incompleta e interrupções durante criação, adoção e recuperação. A prova de interrupção do instalador Windows continua pendente.

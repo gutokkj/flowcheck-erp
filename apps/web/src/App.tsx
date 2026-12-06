@@ -1,30 +1,26 @@
+import { Directory } from "./Directory";
+import type { Member } from "../../../packages/contracts/src/users";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   Activity,
   ArrowUpRight,
   Blocks,
   BookOpen,
-  Building2,
-  CalendarDays,
-  ChartNoAxesColumn,
   Check,
   CheckCheck,
   ChevronRight,
   CircleAlert,
   CircleCheck,
-  ClipboardCheck,
   Copy,
   Cpu,
   Database,
   Folder,
-  GitBranch,
   HardDrive,
   LayoutDashboard,
   LoaderCircle,
   LockKeyhole,
   Monitor,
   Moon,
-  Network,
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
@@ -33,49 +29,20 @@ import {
   ShieldCheck,
   Sun,
   Users,
-  Workflow,
 } from "lucide-react";
 import { Button } from "./components/ui/button";
 import { createProbe, readDiagnostics } from "./api";
 import type { Diagnostics } from "../../../packages/contracts/src/index";
 
-const groups = [
-  {
-    name: "Visão geral",
-    modules: [
-      ["Dashboard", LayoutDashboard],
-      ["Agenda", CalendarDays],
-    ],
-  },
-  {
-    name: "Organização",
-    modules: [
-      ["Empresas", Building2],
-      ["Filiais", GitBranch],
-      ["Departamentos", Network],
-      ["Colaboradores", Users],
-    ],
-  },
-  {
-    name: "Operações",
-    modules: [
-      ["Processos", Workflow],
-      ["Atividades", ClipboardCheck],
-      ["Aprovações", ShieldCheck],
-      ["Não conformidades", CircleAlert],
-      ["Documentos", BookOpen],
-      ["Relatórios", ChartNoAxesColumn],
-    ],
-  },
-  {
-    name: "Sistema",
-    modules: [
-      ["Configurações", Settings],
-      ["Diagnóstico", Activity],
-    ],
-  },
+const links = [
+  ["Dashboard", LayoutDashboard],
+  ["Usuários", Users],
+  ["Perfis", ShieldCheck],
+  ["Permissões", LockKeyhole],
+  ["Minha conta", BookOpen],
+  ["Configurações", Settings],
+  ["Diagnóstico", Activity],
 ] as const;
-
 function Panel({
   title,
   icon,
@@ -112,10 +79,21 @@ function localTime(value: string) {
   }).format(new Date(value));
 }
 
-export function App() {
+export function App({
+  account,
+  member,
+  change,
+}: {
+  account: ReactNode;
+  member: Member;
+  change: () => void;
+}) {
+  const [page, navigate] = useState("Dashboard");
   const [collapsed, setCollapsed] = useState(() => window.innerWidth <= 760);
-  const [dark, setDark] = useState(
-    () => matchMedia("(prefers-color-scheme: dark)").matches,
+  const [dark, setDark] = useState(() =>
+    document.documentElement.dataset.theme
+      ? document.documentElement.dataset.theme === "dark"
+      : matchMedia("(prefers-color-scheme: dark)").matches,
   );
   const [data, setData] = useState<Diagnostics | null>(null);
   const [loading, setLoading] = useState(true);
@@ -139,8 +117,8 @@ export function App() {
     }
   }
   useEffect(() => {
-    void refresh();
-  }, []);
+    if (page === "Diagnóstico") void refresh();
+  }, [page]);
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
   }, [dark]);
@@ -175,38 +153,26 @@ export function App() {
         </div>
         <p className="brand-slogan nav-label">Controle. Padronize. Evolua.</p>
         <nav aria-label="Módulos">
-          {groups.map((group) => (
-            <div key={group.name} className="nav-group">
-              <p className="nav-label">{group.name}</p>
-              {group.modules.map(([name, Icon]) =>
-                name === "Diagnóstico" ? (
-                  <a
-                    href="#content"
-                    key={name}
-                    className="nav-item active"
-                    aria-current="page"
-                    aria-label={name}
-                    title={name}
-                  >
-                    <Icon size={17} />
-                    <span className="nav-label">{name}</span>
-                  </a>
-                ) : (
-                  <button
-                    key={name}
-                    disabled
-                    className="nav-item"
-                    aria-label={name + " — indisponível nesta versão"}
-                    title={name + " — indisponível nesta versão"}
-                  >
-                    <Icon size={17} />
-                    <span className="nav-label">{name}</span>
-                    <LockKeyhole className="module-lock" size={11} />
-                  </button>
-                ),
-              )}
-            </div>
-          ))}
+          {links
+            .filter(([label]) =>
+              label === "Diagnóstico"
+                ? member.id === 1
+                : ["Usuários", "Perfis", "Permissões"].includes(label)
+                  ? member.grants.includes("Consultar")
+                  : true,
+            )
+            .map(([label, Icon]) => (
+              <button
+                key={label}
+                aria-label={label}
+                title={label}
+                className={"nav-item " + (page === label ? "active" : "")}
+                onClick={() => navigate(label)}
+              >
+                <Icon size={18} />
+                <span className="nav-label">{label}</span>
+              </button>
+            ))}
         </nav>
       </aside>
       <div className="workspace">
@@ -222,10 +188,11 @@ export function App() {
           <nav aria-label="Caminho de navegação" className="breadcrumb">
             <span>Sistema</span>
             <ChevronRight size={13} />
-            <strong>Diagnóstico</strong>
+            <strong>{page}</strong>
           </nav>
           <div className="header-actions">
-            {data && <span className="version">v{data.version}</span>}
+            {account}
+
             <Button
               variant="ghost"
               aria-label={dark ? "Ativar modo claro" : "Ativar modo escuro"}
@@ -236,180 +203,201 @@ export function App() {
           </div>
         </header>
         <main id="content" tabIndex={-1}>
-          <div className="page-title">
-            <div>
-              <h1>Diagnóstico do sistema</h1>
-              <p>Conexão, armazenamento e informações desta instalação.</p>
-            </div>
-            <Button onClick={() => void refresh()} disabled={busy}>
-              <RefreshCw className={loading ? "spin" : ""} />
-              Atualizar diagnóstico
-            </Button>
-          </div>
-          {loading && (
-            <p role="status" className="feedback">
-              <LoaderCircle className="spin" />
-              Consultando a instalação…
-            </p>
-          )}
-          {error && (
-            <p role="alert" className="feedback failure">
-              <CircleAlert />
-              {error}
-            </p>
-          )}
-          {data && (
+          {page !== "Diagnóstico" ? (
+            <Directory
+              key={page}
+              page={page}
+              me={member}
+              change={change}
+              theme={() => setDark(!dark)}
+            />
+          ) : (
             <>
-              <section aria-label="Estado da instalação" className="summary">
-                <div className="summary-icon">
-                  <Activity size={33} />
-                </div>
+              <div className="page-title">
                 <div>
-                  <span className="kicker">API LOCAL</span>
-                  <h2>Conexão {data.apiStatus}</h2>
+                  <h1>Diagnóstico do sistema</h1>
+                  <p>Conexão, armazenamento e informações desta instalação.</p>
                 </div>
-                <div className="summary-detail">
-                  <span>Ambiente</span>
-                  <strong>
-                    <Blocks size={15} />
-                    {data.environment}
-                  </strong>
-                </div>
-                <div className="summary-detail">
-                  <span>Banco de dados</span>
-                  <strong>
-                    <CircleCheck size={16} />
-                    {data.databaseStatus}
-                  </strong>
-                </div>
-              </section>
-              <div className="panels">
-                <Panel title="Ambiente de execução" icon={<Cpu />}>
-                  <dl>
-                    <InfoRow
-                      label="Aplicação"
-                      value={"FlowCheck " + data.version}
-                    />
-                    <InfoRow label="Sistema operacional" value={data.os} />
-                    <InfoRow label="Arquitetura" value={data.architecture} />
-                    <InfoRow
-                      label="Electron"
-                      value={data.electronVersion ?? "Execução web"}
-                    />
-                    <InfoRow label="Node.js" value={data.nodeVersion} />
-                    <InfoRow label="Porta da API" value={String(data.port)} />
-                    <InfoRow
-                      label="Inicialização"
-                      value={localTime(data.startedAt)}
-                    />
-                  </dl>
-                </Panel>
-                <Panel title="Armazenamento local" icon={<HardDrive />}>
-                  <dl>
-                    <InfoRow label="SQLite" value={data.sqliteVersion} />
-                    <InfoRow
-                      label="Última migration"
-                      value={data.lastMigration}
-                    />
-                  </dl>
-                  <div className="path">
-                    <span>Diretório de dados</span>
-                    <code>{data.dataRoot}</code>
+                <Button onClick={() => void refresh()} disabled={busy}>
+                  <RefreshCw className={loading ? "spin" : ""} />
+                  Atualizar diagnóstico
+                </Button>
+              </div>
+              {loading && (
+                <p role="status" className="feedback">
+                  <LoaderCircle className="spin" />
+                  Consultando a instalação…
+                </p>
+              )}
+              {error && (
+                <p role="alert" className="feedback failure">
+                  <CircleAlert />
+                  {error}
+                </p>
+              )}
+              {data && (
+                <>
+                  <section
+                    aria-label="Estado da instalação"
+                    className="summary"
+                  >
+                    <div className="summary-icon">
+                      <Activity size={33} />
+                    </div>
+                    <div>
+                      <span className="kicker">API LOCAL</span>
+                      <h2>Conexão {data.apiStatus}</h2>
+                    </div>
+                    <div className="summary-detail">
+                      <span>Ambiente</span>
+                      <strong>
+                        <Blocks size={15} />
+                        {data.environment}
+                      </strong>
+                    </div>
+                    <div className="summary-detail">
+                      <span>Banco de dados</span>
+                      <strong>
+                        <CircleCheck size={16} />
+                        {data.databaseStatus}
+                      </strong>
+                    </div>
+                  </section>
+                  <div className="panels">
+                    <Panel title="Ambiente de execução" icon={<Cpu />}>
+                      <dl>
+                        <InfoRow
+                          label="Aplicação"
+                          value={"FlowCheck " + data.version}
+                        />
+                        <InfoRow label="Sistema operacional" value={data.os} />
+                        <InfoRow
+                          label="Arquitetura"
+                          value={data.architecture}
+                        />
+                        <InfoRow
+                          label="Electron"
+                          value={data.electronVersion ?? "Execução web"}
+                        />
+                        <InfoRow label="Node.js" value={data.nodeVersion} />
+                        <InfoRow
+                          label="Porta da API"
+                          value={String(data.port)}
+                        />
+                        <InfoRow
+                          label="Inicialização"
+                          value={localTime(data.startedAt)}
+                        />
+                      </dl>
+                    </Panel>
+                    <Panel title="Armazenamento local" icon={<HardDrive />}>
+                      <dl>
+                        <InfoRow label="SQLite" value={data.sqliteVersion} />
+                        <InfoRow
+                          label="Última migration"
+                          value={data.lastMigration}
+                        />
+                      </dl>
+                      <div className="path">
+                        <span>Diretório de dados</span>
+                        <code>{data.dataRoot}</code>
+                      </div>
+                      <div className="path">
+                        <span>Arquivo do banco</span>
+                        <code>{data.databasePath}</code>
+                      </div>
+                      {window.flowcheck && (
+                        <div className="folder-actions">
+                          {(["data", "logs"] as const).map((kind) => (
+                            <Button
+                              variant="outline"
+                              key={kind}
+                              disabled={busy}
+                              onClick={() =>
+                                void action(
+                                  () => window.flowcheck!.openDirectory(kind),
+                                  "Diretório aberto.",
+                                )
+                              }
+                            >
+                              <Folder />
+                              {kind === "data" ? "Abrir dados" : "Abrir logs"}
+                              <ArrowUpRight />
+                            </Button>
+                          ))}
+                        </div>
+                      )}
+                    </Panel>
                   </div>
-                  <div className="path">
-                    <span>Arquivo do banco</span>
-                    <code>{data.databasePath}</code>
-                  </div>
-                  {window.flowcheck && (
-                    <div className="folder-actions">
-                      {(["data", "logs"] as const).map((kind) => (
+                  <Panel title="Validação de persistência" icon={<Database />}>
+                    <div className="probe">
+                      <div>
+                        {data.lastProbe ? (
+                          <>
+                            <strong>
+                              <Check size={16} />
+                              Registro sintético armazenado
+                            </strong>
+                            <p>
+                              <code>{data.lastProbe.id}</code> ·{" "}
+                              {localTime(data.lastProbe.createdAt)}
+                            </p>
+                          </>
+                        ) : (
+                          <>
+                            <strong>Nenhum registro sintético</strong>
+                            <p>
+                              {data.environment === "DEV"
+                                ? "Disponível na homologação técnica."
+                                : "Grave uma amostra e reabra a aplicação para conferir sua persistência."}
+                            </p>
+                          </>
+                        )}
+                      </div>
+                      {data.environment !== "DEV" && (
                         <Button
                           variant="outline"
-                          key={kind}
                           disabled={busy}
                           onClick={() =>
-                            void action(
-                              () => window.flowcheck!.openDirectory(kind),
-                              "Diretório aberto.",
-                            )
+                            void action(async () => {
+                              await createProbe();
+                              setData(await readDiagnostics());
+                            }, "Registro sintético gravado.")
                           }
                         >
-                          <Folder />
-                          {kind === "data" ? "Abrir dados" : "Abrir logs"}
-                          <ArrowUpRight />
+                          <Plus />
+                          Gravar amostra
                         </Button>
-                      ))}
+                      )}
                     </div>
-                  )}
-                </Panel>
-              </div>
-              <Panel title="Validação de persistência" icon={<Database />}>
-                <div className="probe">
-                  <div>
-                    {data.lastProbe ? (
-                      <>
-                        <strong>
-                          <Check size={16} />
-                          Registro sintético armazenado
-                        </strong>
-                        <p>
-                          <code>{data.lastProbe.id}</code> ·{" "}
-                          {localTime(data.lastProbe.createdAt)}
-                        </p>
-                      </>
-                    ) : (
-                      <>
-                        <strong>Nenhum registro sintético</strong>
-                        <p>
-                          {data.environment === "DEV"
-                            ? "Disponível na homologação técnica."
-                            : "Grave uma amostra e reabra a aplicação para conferir sua persistência."}
-                        </p>
-                      </>
-                    )}
-                  </div>
-                  {data.environment !== "DEV" && (
+                  </Panel>
+                  <div className="footer-actions">
+                    <Monitor size={16} />
+                    <span>Diagnóstico local</span>
                     <Button
                       variant="outline"
                       disabled={busy}
                       onClick={() =>
-                        void action(async () => {
-                          await createProbe();
-                          setData(await readDiagnostics());
-                        }, "Registro sintético gravado.")
+                        void action(
+                          () =>
+                            navigator.clipboard.writeText(
+                              JSON.stringify(data, null, 2),
+                            ),
+                          "Informações técnicas copiadas.",
+                        )
                       }
                     >
-                      <Plus />
-                      Gravar amostra
+                      <Copy />
+                      Copiar informações técnicas
                     </Button>
-                  )}
-                </div>
-              </Panel>
-              <div className="footer-actions">
-                <Monitor size={16} />
-                <span>Diagnóstico local</span>
-                <Button
-                  variant="outline"
-                  disabled={busy}
-                  onClick={() =>
-                    void action(
-                      () =>
-                        navigator.clipboard.writeText(
-                          JSON.stringify(data, null, 2),
-                        ),
-                      "Informações técnicas copiadas.",
-                    )
-                  }
-                >
-                  <Copy />
-                  Copiar informações técnicas
-                </Button>
-              </div>
+                  </div>
+                </>
+              )}
+              <p className="message" role="status">
+                {notice}
+              </p>
             </>
           )}
-          <p className="message" role="status">
-            {notice}
-          </p>
         </main>
       </div>
     </div>

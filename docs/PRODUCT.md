@@ -112,3 +112,7 @@ Completar a matriz de campos, condições, recorrências e PDF descrita acima, m
 ## Evolução para produção
 
 Avaliar PostgreSQL, hospedagem web, distribuição assinada e operação multiusuário em infraestrutura gerenciada mediante novo planejamento. Cobranças, integrações externas e IA estão fora da etapa aprovada.
+
+## ERP modular · etapa de usuários
+
+Dashboard de usuários para contas com consulta. Demais contas visualizam os próprios dados. Gerente, Colaborador e Auditor são perfis iniciais. Aguardar etapas específicas para OWNER, login administrativo separado, administradores internos adicionais, unidades e empresas, licenciamento, estoque, financeiro, compras e vendas, NF-e, NFS-e, relatórios empresariais, Inspector e complementos.
